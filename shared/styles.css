@@ -32,11 +32,15 @@ body{margin:0;padding:calc(20px + env(safe-area-inset-top)) max(18px,env(safe-ar
 [hidden]{display:none!important}
 .shell{max-width:720px;margin:auto}
 body[data-edition="pro"] .shell{max-width:1080px}
-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:24px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+header small{display:block;font:12px var(--mono);letter-spacing:.1em;color:var(--dim);margin-top:2px}
+.edition-switch{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:14px}
+.edition-switch a,.edition-switch span{padding:7px 14px;border-radius:7px;text-decoration:none;color:var(--dim);min-height:36px;display:inline-flex;align-items:center}
+.edition-switch a:hover{color:var(--goldhi)}
+.edition-switch .on{background:var(--panel2);border:1px solid var(--line);color:var(--goldhi)}
 h1{font:normal 26px var(--serif);color:var(--goldhi);margin:0}
 h2{font:normal 23px var(--serif);color:var(--goldhi);margin:0 0 12px}
 h3{font-size:16px;color:var(--goldhi);margin:18px 0 8px}
-header small{font:12px var(--mono);letter-spacing:.1em;color:var(--dim)}
 a{color:var(--goldhi)}
 button,input,select,textarea{font:inherit;color:inherit}
 button,select,input,textarea{border:1px solid var(--line);background:var(--panel2);border-radius:9px;min-height:46px;padding:11px 13px;max-width:100%}

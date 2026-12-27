@@ -566,8 +566,11 @@ function startRingBench({edition,target,build}){
   window.addEventListener("resize",drawSpectrum);document.addEventListener("visibilitychange",()=>{if(document.hidden&&(armed||requesting)){finish();put("status","Listening paused while the app was in the background.");}});
   window.addEventListener("pagehide",()=>{generation++;stopMic();stopPlayback();});
   if("serviceWorker" in navigator)window.addEventListener("load",()=>{
-    navigator.serviceWorker.register("sw.js").catch(()=>{});
-    navigator.serviceWorker.addEventListener("message",e=>{if(e.data?.type==="update"||e.data?.type==="ready"&&e.data.version!==build){$("update").hidden=false;}});
+    const editionScope=new URL("./",location.href).href;
+    navigator.serviceWorker.register("../sw.js",{scope:"../"}).then(async()=>{
+      for(const reg of await navigator.serviceWorker.getRegistrations())if(reg.scope===editionScope)await reg.unregister();
+    }).catch(()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+    navigator.serviceWorker.addEventListener("message",e=>{const v=e.data?.versions?.[edition]??e.data?.version;if(e.data?.type==="update"||e.data?.type==="ready"&&v!==build){$("update").hidden=false;}});
   });
   $("update").onclick=()=>{if((armed||requesting||busy)&&!window.confirm("Reload and stop this check?"))return;location.reload();};
   // Expose a small read-only diagnostic snapshot for regression tests and support.

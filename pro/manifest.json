@@ -3,7 +3,7 @@
   "short_name": "RingBench Pro",
   "id": "./index.html",
   "start_url": "./index.html",
-  "scope": "./",
+  "scope": "../",
   "display": "standalone",
   "background_color": "#0B0906",
   "theme_color": "#0B0906",

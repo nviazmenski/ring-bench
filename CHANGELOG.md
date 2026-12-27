@@ -8,6 +8,7 @@ Newest first. Each section describes the release it names; behaviour in older se
 - **Premium slider (−3% to +5%).** Shows gross weight, fineness, AGW/ASW (troy oz), melt value, and an interactive −3% to +5% slider (0.25% steps) displaying the target coin price and dollar delta versus melt.
 - **Custom coin price calculator.** Enter an asking price in USD to compute the implied premium percentage, dollar delta over/under melt, and implied price per fine troy ounce.
 - **Shared across Lite and Pro.** Implemented in `shared/melt.js` and exposed as the **Melt & premium** card in both editions.
+- **Unified PWA & instant Lite/Pro switch.** Replaced the old `chatgpt.site` cross-edition links with a direct Lite/Pro switch in the header and footer, and added a root service worker (`sw.js`) and manifest (`manifest.json`) that precache both Lite and Pro together so switching editions stays inside the PWA and works offline.
 
 ## Pro 4.13 / Lite 3.10 — two modes for a Pro model fit
 
