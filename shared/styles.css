@@ -163,3 +163,24 @@ body[data-edition="pro"] .spectrum-card{margin-top:0}
 .construction[data-verdict="caution"]{border-left-color:#d8a63c}
 .construction[data-verdict="caution"] .chip{color:#f0ca70}
 #constructionSummary{margin:10px 0 0}
+
+/* Melt & premium calculator */
+.melt-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 0 2px}
+.melt-head .note{margin:0;flex:1;min-width:180px}
+.melt-refresh{min-height:36px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.melt-readout{border-top:1px solid var(--line2);padding-top:12px;margin-top:8px}
+.melt-label{font:12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.melt-readout .metric{margin:4px 0 2px;font-size:28px}
+.melt-slider-block{border-top:1px solid var(--line2);padding-top:14px;margin-top:14px}
+.melt-slider-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.melt-slider-head label{margin:0}
+.melt-pct{font:600 15px var(--mono);color:var(--goldhi)}
+input[type="range"]{border:none;background:transparent;padding:0;min-height:32px;accent-color:var(--gold);cursor:pointer}
+.melt-ticks{display:flex;justify-content:space-between;font:12px var(--mono);color:var(--dim);margin-top:-2px}
+.melt-target{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}
+.melt-price{font:600 24px var(--mono);color:var(--lcd)}
+.melt-target .note{margin:0}
+.melt-ask-block{border-top:1px solid var(--line2);padding-top:14px;margin-top:14px}
+.melt-ask-result{font:15px var(--mono);color:var(--text);margin:10px 0 0}
+.melt-ask-result[data-tone="good"]{color:var(--good)}
+.melt-ask-result[data-tone="high"]{color:var(--warn)}
