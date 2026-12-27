@@ -32,11 +32,15 @@ body{margin:0;padding:calc(20px + env(safe-area-inset-top)) max(18px,env(safe-ar
 [hidden]{display:none!important}
 .shell{max-width:720px;margin:auto}
 body[data-edition="pro"] .shell{max-width:1080px}
-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:24px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+header small{display:block;font:12px var(--mono);letter-spacing:.1em;color:var(--dim);margin-top:2px}
+.edition-switch{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:14px}
+.edition-switch a,.edition-switch span{padding:7px 14px;border-radius:7px;text-decoration:none;color:var(--dim);min-height:36px;display:inline-flex;align-items:center}
+.edition-switch a:hover{color:var(--goldhi)}
+.edition-switch .on{background:var(--panel2);border:1px solid var(--line);color:var(--goldhi)}
 h1{font:normal 26px var(--serif);color:var(--goldhi);margin:0}
 h2{font:normal 23px var(--serif);color:var(--goldhi);margin:0 0 12px}
 h3{font-size:16px;color:var(--goldhi);margin:18px 0 8px}
-header small{font:12px var(--mono);letter-spacing:.1em;color:var(--dim)}
 a{color:var(--goldhi)}
 button,input,select,textarea{font:inherit;color:inherit}
 button,select,input,textarea{border:1px solid var(--line);background:var(--panel2);border-radius:9px;min-height:46px;padding:11px 13px;max-width:100%}
@@ -163,3 +167,24 @@ body[data-edition="pro"] .spectrum-card{margin-top:0}
 .construction[data-verdict="caution"]{border-left-color:#d8a63c}
 .construction[data-verdict="caution"] .chip{color:#f0ca70}
 #constructionSummary{margin:10px 0 0}
+
+/* Melt & premium calculator */
+.melt-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 0 2px}
+.melt-head .note{margin:0;flex:1;min-width:180px}
+.melt-refresh{min-height:36px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.melt-readout{border-top:1px solid var(--line2);padding-top:12px;margin-top:8px}
+.melt-label{font:12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.melt-readout .metric{margin:4px 0 2px;font-size:28px}
+.melt-slider-block{border-top:1px solid var(--line2);padding-top:14px;margin-top:14px}
+.melt-slider-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.melt-slider-head label{margin:0}
+.melt-pct{font:600 15px var(--mono);color:var(--goldhi)}
+input[type="range"]{border:none;background:transparent;padding:0;min-height:32px;accent-color:var(--gold);cursor:pointer}
+.melt-ticks{display:flex;justify-content:space-between;font:12px var(--mono);color:var(--dim);margin-top:-2px}
+.melt-target{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}
+.melt-price{font:600 24px var(--mono);color:var(--lcd)}
+.melt-target .note{margin:0}
+.melt-ask-block{border-top:1px solid var(--line2);padding-top:14px;margin-top:14px}
+.melt-ask-result{font:15px var(--mono);color:var(--text);margin:10px 0 0}
+.melt-ask-result[data-tone="good"]{color:var(--good)}
+.melt-ask-result[data-tone="high"]{color:var(--warn)}

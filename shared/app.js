@@ -6,6 +6,7 @@ function startRingBench({edition,target,build}){
   let ac=null,stream=null,node=null,sourceNode=null,mute=null,playing=[];
   let refs={},storageOK=true,ring=null,ringW=0,filled=0,strikeGate=null,capture=null,captureN=0,onset=0,coolUntil=0;
   let captures=[],database=null,specimens={},specimenStorageOK=true;
+  let spotMeta={updatedAt:null,source:"",manual:false,loading:false,error:""};
   // Saved records this catalogue cannot use (e.g. a split coin entry) are kept and exported, never deleted.
   let retainedRefs={},retainedSpecimens={};
   const put=(id,text)=>{if($(id))$(id).textContent=text;};
@@ -66,6 +67,7 @@ function startRingBench({edition,target,build}){
     for(const [id,v] of Object.entries({mass:coin.m,dia:coin.d,alloy:coin.a,emod:a.E,nu:a.nu,qmat:2000,grip:"tongs-rubber",tsrc:"mass",trim:"",trans:0,widthMax:16,ratioMax:1.75,ePct:5,rhoPct:1,massPct:1,diaPct:.5,specimenId:""}))if($(id))$(id).value=v;
     for(const id of ["massMeasured","diaMeasured","thicknessMeasured","reftrusted"])if($(id))$(id).checked=false;
     put("refnote","");if($("refnote"))$("refnote").value="";
+    if($("askPrice"))$("askPrice").value="";
     try{localStorage.setItem("ringbench."+edition+".coin",coin.n);}catch{}
     render();
   }
@@ -150,6 +152,7 @@ function startRingBench({edition,target,build}){
       if(pro){table("peakRows",reading.strikes.flatMap((s,i)=>s.peaks.map(p=>["Tap "+(i+1)+" · "+p.f.toFixed(1)+" Hz",decided&&estimate.f0!==null?(p.f/estimate.f0).toFixed(4):"—",p.snrDb.toFixed(1)+" dB"])));table("strikeRows",reading.strikes.map((s,i)=>["Tap "+(i+1)+" · loudest",s.f0.toFixed(1)+" Hz",s.decayFit.valid?"Q "+Math.round(s.q):"Q unavailable"]));}
     }else{table("evidenceRows",[]);if(pro){table("peakRows",[]);table("strikeRows",[]);table("ringEvidenceRows",[]);if($("ringEvidenceEmpty"))$("ringEvidenceEmpty").hidden=false;if($("resultDesktop")){put("resultTitleDesktop","Evidence");put("resultSummaryDesktop","Record a tap to assess compatibility and repeatability.");$("resultDesktop").hidden=false;delete $("resultDesktop").dataset.state;}}}
     if(pro)renderModel(c);
+    renderMelt(c);
     renderConstructions(analysisCoin,decided);
     requestAnimationFrame(drawSpectrum);
   }
@@ -263,10 +266,87 @@ function startRingBench({edition,target,build}){
     const surviving=hypotheses.filter(h=>h.joint?.state==="compatible");
     put("materialAmbiguity",decided?(surviving.length>1?surviving.length+" listed material hypotheses fit. Composition is not identified.":surviving.length===1?"One listed material hypothesis fits; unlisted materials and geometries remain possible.":"No material identification from the current evidence."):"Material compatibility will be assessed across the listed hypotheses.");
     put("hypothesisGeometry","Same mass and diameter for each hypothesis; each assumed density changes the mass-conserving geometry family. A fit needs at least two recurring peaks and their ratio.");
-    const au=finite("spotAu",0),ag=finite("spotAg",0),fractions=ALLOYS[c.key].f||{};
-    put("meltValue",((fractions.Au&&au<=0)||(fractions.Ag&&ag<=0))?"Enter a spot price for each precious metal.":"$"+(c.mass/31.1034768*((fractions.Au||0)*au+(fractions.Ag||0)*ag)).toFixed(2)+" · entered prices");
     put("catalogueCount",flat.length+" catalogue entries · specifications, not verified recordings");
     put("transposeNotice",finite("trans",0)?"Playback transposed "+finite("trans",0)+" semitones":"Playback of an illustrative family member");
+  }
+  function spotTimeLabel(iso){
+    if(!iso)return "";
+    try{const d=new Date(iso);return Number.isFinite(d.getTime())?d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";}catch{return "";}
+  }
+  function renderMelt(c){
+    if(!$("meltValue"))return;
+    const alloy=ALLOYS[c.key],au=finite("spotAu",0),ag=finite("spotAg",0);
+    const res=coinMelt(c.mass,alloy,{au,ag});
+    const statusParts=[];
+    if(spotMeta.loading)statusParts.push("Fetching live spot…");
+    else if(spotMeta.manual)statusParts.push("Manual spot");
+    else if(spotMeta.source){
+      const t=spotTimeLabel(spotMeta.updatedAt);
+      statusParts.push("Live spot via "+spotMeta.source+(t?" · "+t:""));
+    }
+    if(spotMeta.error)statusParts.push(spotMeta.error);
+    put("spotStatus",statusParts.join(" · ")||"Enter spot prices or tap Refresh live spot.");
+    if($("refreshSpot"))$("refreshSpot").disabled=spotMeta.loading;
+    const body=$("meltControls");
+    if(!res.isPrecious){
+      put("meltValue","Base metal — no precious-metal melt value.");
+      put("meltFine","");
+      if(body)body.hidden=true;
+      return;
+    }
+    if(body)body.hidden=false;
+    const fineParts=[c.mass.toFixed(3)+" g gross"];
+    if(res.auFrac>0)fineParts.push("."+(res.auFrac*1000).toFixed(res.auFrac*1000%1?1:0)+" Au ("+fmtOz(res.agw)+" AGW)");
+    if(res.agFrac>0)fineParts.push("."+(res.agFrac*1000).toFixed(res.agFrac*1000%1?1:0)+" Ag ("+fmtOz(res.asw)+" ASW)");
+    put("meltFine",fineParts.join(" · "));
+    if(!res.ready){
+      put("meltValue","Enter a "+res.missing.join(" and ")+" spot price or refresh live spot.");
+      put("premiumPrice","—");put("premiumDelta","");put("askPremium","");
+      if($("askPremium"))delete $("askPremium").dataset.tone;
+      return;
+    }
+    put("meltValue",fmtUsd(res.melt));
+    const pct=Number($("premiumSlider")?.value||0);
+    put("premiumPctLabel",fmtPct(pct));
+    const targetPrice=priceAtPremium(res.melt,pct);
+    put("premiumPrice",fmtUsd(targetPrice));
+    const sliderDiff=targetPrice-res.melt;
+    put("premiumDelta",Math.abs(pct)<1e-9?"At melt value":fmtSignedUsd(sliderDiff)+" vs melt");
+    const askRaw=$("askPrice")?.value?.trim()||"",askNum=askRaw?Number(askRaw):NaN;
+    const askEl=$("askPremium");
+    if(!askRaw){
+      put("askPremium","Enter a coin price above to see the implied premium.");
+      if(askEl)delete askEl.dataset.tone;
+    }else{
+      const imp=impliedPremium(askNum,res.melt);
+      if(!imp){
+        put("askPremium","Enter a positive dollar price.");
+        if(askEl)delete askEl.dataset.tone;
+      }else{
+        const oz=res.auFrac>0&&res.agFrac===0?res.agw:res.agFrac>0&&res.auFrac===0?res.asw:0;
+        const perOz=oz>0?" · "+fmtUsd(askNum/oz)+"/oz":"";
+        put("askPremium",fmtPct(imp.pct)+" "+(imp.pct<0?"below melt":"premium")+" ("+fmtSignedUsd(imp.diff)+")"+perOz);
+        if(askEl)askEl.dataset.tone=imp.pct<=0?"good":imp.pct<=5?"normal":"high";
+      }
+    }
+  }
+  async function refreshLiveSpot(fetchImpl){
+    if(spotMeta.loading)return false;
+    spotMeta={...spotMeta,loading:true,error:""};renderMelt(current());
+    try{
+      const live=await fetchLiveSpot(fetchImpl);
+      if($("spotAu"))$("spotAu").value=live.au.toFixed(2);
+      if($("spotAg"))$("spotAg").value=live.ag.toFixed(2);
+      spotMeta={updatedAt:live.updatedAt,source:live.source,manual:false,loading:false,error:""};
+      saveCachedSpot(localStorage,live);
+      renderMelt(current());
+      return true;
+    }catch{
+      const hasCached=finite("spotAu",0)>0||finite("spotAg",0)>0;
+      spotMeta={...spotMeta,loading:false,error:hasCached?"Offline — using last saved spot":"Could not reach live spot API — enter prices manually"};
+      renderMelt(current());
+      return false;
+    }
   }
   function comparison(c){
     const index=finite("cmpCoin",coinIndex),nom=flat[index],same=index===coinIndex,k=$("cmpAlloy").value,a=ALLOYS[k],rho=rhoOf(k);
@@ -450,10 +530,18 @@ function startRingBench({edition,target,build}){
     if(el.id==="alloy"){$("emod").value=ALLOYS[el.value].E;$("nu").value=ALLOYS[el.value].nu;}
     invalidate();render();
   });
+  const onSpotEdit=()=>{
+    spotMeta={updatedAt:new Date().toISOString(),source:"manual",manual:true,loading:false,error:""};
+    saveCachedSpot(localStorage,{au:finite("spotAu",0)||null,ag:finite("spotAg",0)||null,updatedAt:spotMeta.updatedAt,source:"manual",manual:true});
+    renderMelt(current());
+  };
+  for(const id of ["spotAu","spotAg"])if($(id)){$(id).oninput=onSpotEdit;$(id).onchange=onSpotEdit;}
+  for(const id of ["premiumSlider","askPrice"])if($(id)){$(id).oninput=()=>renderMelt(current());$(id).onchange=()=>renderMelt(current());}
+  if($("refreshSpot"))$("refreshSpot").onclick=()=>refreshLiveSpot();
   if(pro){
     options($("alloy"),Object.entries(ALLOYS).map(([k,a])=>[k,a.n]));options($("cmpAlloy"),Object.entries(ALLOYS).map(([k,a])=>[k,a.n]));
     options($("cmpCoin"),flat.map((c,i)=>[i,c.n]));options($("grip"),Object.entries(SUPPORTS).map(([k,s])=>[k,s.n]));$("cmpAlloy").value="brass";
-    for(const id of ["cmpCoin","cmpAlloy","spotAu","spotAg","trans"])$(id).onchange=render;
+    for(const id of ["cmpCoin","cmpAlloy","trans"])$(id).onchange=render;
     for(const [id,kind] of [["playTheory","a"],["playComparison","b"],["playAB","ab"]])$(id).onclick=()=>{
       if(armed||requesting||busy){notify("Stop recording before playing a modelled ring.");return;}const err=inputError();if(err){notify(err);return;}stopPlayback();const ctx=audio(),a=current(),b=comparison(a),ringOf=c=>{const p=modelExample(c);return ringBuffer(p.f,p.tau,p.amp,ctx.sampleRate,finite("trans",0));};
       if(!modelExample(a)||!modelExample(b)){notify("Review the geometry inputs before playback.");return;}
@@ -466,15 +554,25 @@ function startRingBench({edition,target,build}){
     $("deleteSession").onclick=async()=>{const saved=captures[+$("savedRecording").value];if(!saved||!window.confirm("Delete this saved recording from this device?"))return;try{await dbRequest("readwrite",s=>s.delete(saved.id));await listCaptures();notify("Saved test deleted. Exported copies are unaffected.");}catch(e){notify(e.message);}};
   }
   options($("region"),[...new Set(COINS.map(g=>g.region))].map(r=>[r,r]));loadRefs();
+  const cachedSpot=loadCachedSpot(localStorage);
+  if(cachedSpot){
+    if($("spotAu")&&cachedSpot.au)$("spotAu").value=cachedSpot.au.toFixed(2);
+    if($("spotAg")&&cachedSpot.ag)$("spotAg").value=cachedSpot.ag.toFixed(2);
+    spotMeta={updatedAt:cachedSpot.updatedAt,source:cachedSpot.source,manual:cachedSpot.manual,loading:false,error:""};
+  }
   let initial=flat.findIndex(c=>c.n.startsWith("20 Dinara 1882"));try{const name=localStorage.getItem("ringbench."+edition+".coin");const i=flat.findIndex(c=>c.n===name);if(i>=0)initial=i;}catch{}
   chooseCoin(Math.max(0,initial));if(pro){$("cmpCoin").value=String(coinIndex);render();listCaptures();}
+  if(typeof fetch==="function"&&$("meltValue")&&!spotMeta.manual)refreshLiveSpot();
   window.addEventListener("resize",drawSpectrum);document.addEventListener("visibilitychange",()=>{if(document.hidden&&(armed||requesting)){finish();put("status","Listening paused while the app was in the background.");}});
   window.addEventListener("pagehide",()=>{generation++;stopMic();stopPlayback();});
   if("serviceWorker" in navigator)window.addEventListener("load",()=>{
-    navigator.serviceWorker.register("sw.js").catch(()=>{});
-    navigator.serviceWorker.addEventListener("message",e=>{if(e.data?.type==="update"||e.data?.type==="ready"&&e.data.version!==build){$("update").hidden=false;}});
+    const editionScope=new URL("./",location.href).href;
+    navigator.serviceWorker.register("../sw.js",{scope:"../"}).then(async()=>{
+      for(const reg of await navigator.serviceWorker.getRegistrations())if(reg.scope===editionScope)await reg.unregister();
+    }).catch(()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+    navigator.serviceWorker.addEventListener("message",e=>{const v=e.data?.versions?.[edition]??e.data?.version;if(e.data?.type==="update"||e.data?.type==="ready"&&v!==build){$("update").hidden=false;}});
   });
   $("update").onclick=()=>{if((armed||requesting||busy)&&!window.confirm("Reload and stop this check?"))return;location.reload();};
   // Expose a small read-only diagnostic snapshot for regression tests and support.
-  return {getState:()=>({edition,target,coinIndex,reading,session,armed,busy}),chooseCoin,current,snapshot,accept,newSession,finish,render};
+  return {getState:()=>({edition,target,coinIndex,reading,session,armed,busy}),chooseCoin,current,snapshot,accept,newSession,finish,render,refreshLiveSpot};
 }

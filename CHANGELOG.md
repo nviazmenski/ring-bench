@@ -2,6 +2,14 @@
 
 Newest first. Each section describes the release it names; behaviour in older sections may since have changed. Current behaviour is in [README.md](README.md) and [MODEL.md](MODEL.md). Git tags `lite-X.Y` and `pro-X.Y` mark each release.
 
+## Pro 4.14 / Lite 3.11 — live spot melt value and premium calculator
+
+- **Live spot prices (both editions).** Fetches live gold (`XAU`) and silver (`XAG`) spot prices in USD/oz from the free, keyless `api.gold-api.com` JSON API, caches the last reading in `localStorage` for offline use, and allows manual overrides and one-tap refresh.
+- **Premium slider (−3% to +5%).** Shows gross weight, fineness, AGW/ASW (troy oz), melt value, and an interactive −3% to +5% slider (0.25% steps) displaying the target coin price and dollar delta versus melt.
+- **Custom coin price calculator.** Enter an asking price in USD to compute the implied premium percentage, dollar delta over/under melt, and implied price per fine troy ounce.
+- **Shared across Lite and Pro.** Implemented in `shared/melt.js` and exposed as the **Melt & premium** card in both editions.
+- **Unified PWA & instant Lite/Pro switch.** Replaced the old `chatgpt.site` cross-edition links with a direct Lite/Pro switch in the header and footer, and added a root service worker (`sw.js`) and manifest (`manifest.json`) that precache both Lite and Pro together so switching editions stays inside the PWA and works offline.
+
 ## Pro 4.13 / Lite 3.10 — two modes for a Pro model fit
 
 - **Two modes, not three.** **Model consistent** now needs the lowest repeatable resonance plus one more independent mode fitting one shape. A third mode is still fitted and reported when it is recorded. For most coins the third scored mode is (4,0), at about 4× the (2,0):

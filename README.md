@@ -6,8 +6,8 @@ This repository holds both editions. They share the detector, the catalogue and 
 
 | Edition | Current release | Taps | Result |
 |---|---|---|---|
-| **Lite** | 3.10 | 2 | **PASS** / **NO PASS** on the lowest repeatable pitch, using catalogue weight, diameter and alloy |
-| **Pro** | 4.13 | 3 | Field result plus a joint fit of two or more modes, evidence tables, recordings, reference specimens and model controls; an experimental 3D solid model for every coin |
+| **Lite** | 3.11 | 2 | **PASS** / **NO PASS** on the lowest repeatable pitch, using catalogue weight, diameter and alloy |
+| **Pro** | 4.14 | 3 | Field result plus a joint fit of two or more modes, evidence tables, recordings, reference specimens and model controls; an experimental 3D solid model for every coin |
 
 Neither edition gives any result until every required tap is recorded.
 
@@ -25,6 +25,7 @@ shared/          detector, catalogue, solver, references and controller used by 
   constructions.js counterfeit constructions: bands, separability and what a reading rules out
   acoustics.js     capture and peak detection
   references.js    saved references and specimen collection
+  melt.js          live spot fetch (gold-api.com), melt value, -3% to +5% premium slider and asking-price premium
   app.js           controller
 lite/, pro/      each edition's page, entrypoint, manifest, icons and scoped offline worker
   pro/solid.js        experimental axisymmetric 3D elastic solver, coin cross-sections and table lookup (Pro only)

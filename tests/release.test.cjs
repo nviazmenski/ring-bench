@@ -19,3 +19,19 @@ for(const edition of ['lite','pro']){
 test('every shared module is loaded by both editions',()=>{
   for(const f of fs.readdirSync(path.join(__dirname,'../shared')))for(const edition of ['lite','pro'])assert.ok(read(edition+'/index.html').includes('../shared/'+f),f+' missing from '+edition);
 });
+test('root service worker precaches both editions together and matches both build identifiers',()=>{
+  const rootSw=read('sw.js');
+  const liteBuild=read('lite/lite.js').match(/build:"([^"]+)"/)?.[1];
+  const proBuild=read('pro/pro.js').match(/build:"([^"]+)"/)?.[1];
+  assert.equal(rootSw.match(/LITE_VERSION="([^"]+)"/)?.[1],liteBuild);
+  assert.equal(rootSw.match(/PRO_VERSION="([^"]+)"/)?.[1],proBuild);
+  const files=vm.runInNewContext(rootSw.match(/const FILES=(\[[\s\S]*?\]);/m)[1]);
+  for(const f of files)assert.ok(fs.existsSync(path.join(__dirname,'..',f)),f+' is in root sw.js but missing');
+  for(const edition of ['lite','pro']){
+    assert.ok(files.includes(edition+'/index.html'),'root sw.js missing '+edition+'/index.html');
+    const html=read(edition+'/index.html');
+    assert.ok(!html.includes('chatgpt.site'),edition+' must not link to old chatgpt.site');
+    const other=edition==='lite'?'pro':'lite';
+    assert.ok(html.includes('../'+other+'/index.html'),edition+' missing direct switch to '+other);
+  }
+});
