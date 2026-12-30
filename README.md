@@ -25,7 +25,7 @@ shared/          detector, catalogue, solver, references and controller used by 
   constructions.js counterfeit constructions: bands, separability and what a reading rules out
   acoustics.js     capture and peak detection
   references.js    saved references and specimen collection
-  melt.js          live spot fetch (gold-api.com), melt value, -3% to +5% premium slider and asking-price premium
+  melt.js          live spot fetch (gold-api.com), melt value, -5% to +5% price grid and asking-price premium
   app.js           controller
 lite/, pro/      each edition's page, entrypoint, manifest, icons and scoped offline worker
   pro/solid.js        experimental axisymmetric 3D elastic solver, coin cross-sections and table lookup (Pro only)
@@ -56,7 +56,7 @@ Microphones need localhost or HTTPS, so use `npm run serve` for live taps; pages
 
 **Releasing.** Bump the edition's build identifier in its entrypoint (`lite/lite.js` or `pro/pro.js`) and its `sw.js` `VERSION` together; `tests/release.test.cjs` fails if they differ or if the offline cache misses a file the page loads. A change to `shared/` affects both editions, so bump both. Add a CHANGELOG entry, tag the release commit (`lite-X.Y`, `pro-X.Y`) and push the tags by name (`git push origin lite-X.Y pro-X.Y`): a plain `git push` does not send tags.
 
-**Deploying.** Each edition has its own hosting project (`hosting/lite.json`, `hosting/pro.json`), and both publish the `dist/` directory. `npm run stage:lite` or `npm run stage:pro` builds that edition into `dist/` and points the untracked `.openai/hosting.json` at its project; then publish. Stage and publish one edition at a time. Current private sites: [Lite](https://ringbench-lite.ds5kyf92rk.chatgpt.site) · [Pro](https://ringbench-pro.ds5kyf92rk.chatgpt.site).
+**Deploying.** Each edition has its own hosting project (`hosting/lite.json`, `hosting/pro.json`), and both publish the `dist/` directory. `npm run stage:lite` or `npm run stage:pro` builds that edition into `dist/` and points the untracked `.openai/hosting.json` at its project; then publish. Stage and publish one edition at a time.
 
 **GitHub Pages.** The repository is public, and GitHub Pages republishes the root of `main` after every push, so the current editions are public at [nviazmenski.github.io/ring-bench](https://nviazmenski.github.io/ring-bench/): the launcher at the root, Lite at `lite/` and Pro at `pro/`. Unlike the private sites, they need no sign-in. Browser storage is per site, so references and recordings saved there don't appear on the private sites. To stop publishing, turn Pages off in the repository settings.
 

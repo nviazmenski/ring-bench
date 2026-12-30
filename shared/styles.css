@@ -175,15 +175,16 @@ body[data-edition="pro"] .spectrum-card{margin-top:0}
 .melt-readout{border-top:1px solid var(--line2);padding-top:12px;margin-top:8px}
 .melt-label{font:12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
 .melt-readout .metric{margin:4px 0 2px;font-size:28px}
-.melt-slider-block{border-top:1px solid var(--line2);padding-top:14px;margin-top:14px}
-.melt-slider-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
-.melt-slider-head label{margin:0}
-.melt-pct{font:600 15px var(--mono);color:var(--goldhi)}
-input[type="range"]{border:none;background:transparent;padding:0;min-height:32px;accent-color:var(--gold);cursor:pointer}
-.melt-ticks{display:flex;justify-content:space-between;font:12px var(--mono);color:var(--dim);margin-top:-2px}
-.melt-target{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}
-.melt-price{font:600 24px var(--mono);color:var(--lcd)}
-.melt-target .note{margin:0}
+.melt-grid-block{border-top:1px solid var(--line2);padding-top:14px;margin-top:14px}
+.melt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-top:10px}
+.melt-cell{display:flex;flex-direction:column;gap:2px;padding:9px 10px;border:1px solid var(--line2);border-radius:9px;background:var(--panel2);font-family:var(--mono)}
+.melt-cell[data-zero="true"]{border-color:var(--gold);background:var(--lcdtop)}
+.melt-cell-pct{font-size:12px;color:var(--dim)}
+.melt-cell[data-zero="true"] .melt-cell-pct{color:var(--goldhi);font-weight:600}
+.melt-cell-price{font-size:16px;font-weight:600;color:var(--text)}
+.melt-cell[data-zero="true"] .melt-cell-price{color:var(--lcd)}
+.melt-cell-delta{font-size:12px;color:var(--dim)}
+.melt-cell[data-sign="neg"] .melt-cell-delta{color:var(--good)}
 .melt-ask-block{border-top:1px solid var(--line2);padding-top:14px;margin-top:14px}
 .melt-ask-result{font:15px var(--mono);color:var(--text);margin:10px 0 0}
 .melt-ask-result[data-tone="good"]{color:var(--good)}

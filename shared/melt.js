@@ -1,10 +1,10 @@
 "use strict";
-// Live spot price fetching (strictly free, no API key), melt value, premium slider (-3%..+5%),
+// Live spot price fetching (strictly free, no API key), melt value, -5%..+5% price grid,
 // and custom asking-price implied premium calculator. Shared by both Lite and Pro.
 const TROY_OZ_G=31.1034768;
 const SPOT_CACHE_KEY="ringbench.spot.v1";
 const SPOT_ENDPOINTS={Au:"https://api.gold-api.com/price/XAU",Ag:"https://api.gold-api.com/price/XAG"};
-const PREMIUM_MIN=-3,PREMIUM_MAX=5,PREMIUM_STEP=.25;
+const PREMIUM_STEPS=[-5,-4,-3,-2,-1,0,1,2,3,4,5];
 
 function fineMetal(massG,alloy){
   const f=alloy?.f||{},auFrac=Number(f.Au)||0,agFrac=Number(f.Ag)||0;
@@ -27,6 +27,11 @@ function priceAtPremium(melt,pct){
   return Number.isFinite(melt)&&melt>0&&Number.isFinite(pct)?melt*(1+pct/100):null;
 }
 
+function premiumGrid(melt,steps=PREMIUM_STEPS){
+  if(!Number.isFinite(melt)||melt<=0)return [];
+  return steps.map(pct=>{const price=priceAtPremium(melt,pct);return {pct,price,diff:price-melt};});
+}
+
 function impliedPremium(askPrice,melt){
   if(!Number.isFinite(askPrice)||askPrice<=0||!Number.isFinite(melt)||melt<=0)return null;
   return {pct:(askPrice/melt-1)*100,diff:askPrice-melt};
@@ -45,7 +50,7 @@ function fmtSignedUsd(n){
 
 function fmtPct(n){
   if(!Number.isFinite(n))return "—";
-  const rounded=Math.round(n*100)/100;
+  const rounded=Math.round(n*100)/100||0;
   return (rounded>0?"+":"")+rounded.toFixed(2)+"%";
 }
 
