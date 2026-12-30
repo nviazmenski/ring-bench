@@ -13,6 +13,7 @@ function startRingBench({edition,target,build}){
   const notify=text=>{put("notice",text);$("notice").hidden=!text;};
   const percent=n=>(n>=0?"+":"")+(n*100).toFixed(2)+"%";
   const finite=(id,fallback)=>$(id)?Number($(id).value):fallback;
+  const safeStorage=()=>{try{return localStorage;}catch{return null;}};
   const key=()=>flat[coinIndex].n+"|"+current().key;
   const options=(el,entries)=>{if(!el)return;el.replaceChildren();entries.forEach(([v,n])=>{const o=document.createElement("option");o.value=v;o.textContent=n;el.appendChild(o);});};
   const current=()=>{
@@ -22,7 +23,7 @@ function startRingBench({edition,target,build}){
       rimThickness:$("tsrc")?.value==="caliper"?finite("trim",0):0,plateModel:$("plateModel")?.value==="solid"?coin.solid||"generic-solid":"plate",support:$("support")?.value||"centre",
       family:{...FAMILY_DEFAULTS,widthMax:finite("widthMax",16)/100,ratioMax:finite("ratioMax",1.75),ePct:finite("ePct",5),rhoPct:finite("rhoPct",1),massPct:finite("massPct",1),diaPct:finite("diaPct",.5)}};
   };
-  const snapshot=()=>{const c=current();return {coin:c.name,alloy:c.key,mass:c.mass,diameter:c.dia,E:c.E,nu:c.nu,materialQ:c.qmat,support:c.sup,
+  const snapshot=()=>{const c=current();return {coin:c.name,alloy:c.key,mass:c.mass,diameter:c.dia,E:c.E,nu:c.nu,materialQ:c.qmat,grip:c.sup,
     thicknessSource:$("tsrc")?.value||"mass",rimThickness:c.rimThickness||null,geometryModel:c.plateModel!=="plate"?geometryFamily(c).model:GEOMETRY_MODEL,plateModel:c.plateModel,support:c.support,upperScan:c.plateModel!=="plate",family:c.family,
     massMeasured:$("massMeasured")?.checked||false,diameterMeasured:$("diaMeasured")?.checked||false,thicknessMeasured:$("thicknessMeasured")?.checked||false,
     triggerDb:finite("thresh",18),skipMs:finite("skip",8),crestDb:finite("crest",26),cooldownMs:finite("cooldown",1500),wear:0};};
@@ -87,7 +88,7 @@ function startRingBench({edition,target,build}){
     put("referenceDetail",usable?ref.note+" · "+ref.strikes.length+" taps. Comparison windows are provisional; one specimen does not establish a genuine-coin range.":"No verified recording supplied for this coin. Save a reference from an independently checked specimen.");
     const kept=Object.keys(retainedRefs).length+Object.keys(retainedSpecimens).length;
     put("storageStatus",(storageOK?"References are saved on this device. Export to transfer between Lite and Pro.":"Device storage is unavailable. Export your reference before closing.")+(kept?" "+kept+" saved record(s) belong to catalogue entries that were split or changed; they are kept and included in exports but not used.":""));
-    if(error){put("frequency","—");put("comparisonText","");if($("constructions"))$("constructions").hidden=true;return;}
+    if(error){put("frequency","—");put("comparisonText","");if($("constructions"))$("constructions").hidden=true;renderMelt(c);return;}
     const band=geometryFamily(c),analysisCoin=session?.spec||c,estimate=reading?estimateFundamental(reading,analysisCoin):null,fingerprint=reading?acousticFingerprint(reading,analysisCoin):null,primary=fingerprint?primaryResonanceEvidence(fingerprint):null;
     const lowest=reading?lowestRepeatableHz(reading,analysisCoin):null,decided=!!reading&&reading.strikes.length>=target;
     put("frequency",lowest!==null?String(Math.round(lowest)):fingerprint?.tracks.length?fingerprint.tracks.map(t=>Math.round(t.f)).join(" · "):"—");
@@ -287,10 +288,18 @@ function startRingBench({edition,target,build}){
     if(spotMeta.error)statusParts.push(spotMeta.error);
     put("spotStatus",statusParts.join(" · ")||"Enter spot prices or tap Refresh live spot.");
     if($("refreshSpot"))$("refreshSpot").disabled=spotMeta.loading;
-    const body=$("meltControls");
+    const body=$("meltControls"),grid=$("premiumGrid");
     if(!res.isPrecious){
       put("meltValue","Base metal — no precious-metal melt value.");
       put("meltFine","");
+      if(grid)grid.replaceChildren();
+      if(body)body.hidden=true;
+      return;
+    }
+    if(!Number.isFinite(c.mass)||c.mass<=0){
+      put("meltValue","Enter a valid coin mass to calculate melt value.");
+      put("meltFine","");
+      if(grid)grid.replaceChildren();
       if(body)body.hidden=true;
       return;
     }
@@ -301,17 +310,25 @@ function startRingBench({edition,target,build}){
     put("meltFine",fineParts.join(" · "));
     if(!res.ready){
       put("meltValue","Enter a "+res.missing.join(" and ")+" spot price or refresh live spot.");
-      put("premiumPrice","—");put("premiumDelta","");put("askPremium","");
+      if(grid)grid.replaceChildren();
+      put("askPremium","");
       if($("askPremium"))delete $("askPremium").dataset.tone;
       return;
     }
     put("meltValue",fmtUsd(res.melt));
-    const pct=Number($("premiumSlider")?.value||0);
-    put("premiumPctLabel",fmtPct(pct));
-    const targetPrice=priceAtPremium(res.melt,pct);
-    put("premiumPrice",fmtUsd(targetPrice));
-    const sliderDiff=targetPrice-res.melt;
-    put("premiumDelta",Math.abs(pct)<1e-9?"At melt value":fmtSignedUsd(sliderDiff)+" vs melt");
+    if(grid){
+      grid.replaceChildren();
+      for(const row of premiumGrid(res.melt)){
+        const cell=document.createElement("div");cell.className="melt-cell";cell.setAttribute("role","listitem");
+        if(row.pct===0)cell.dataset.zero="true";
+        cell.dataset.sign=row.pct<0?"neg":row.pct>0?"pos":"zero";
+        const pctEl=document.createElement("span");pctEl.className="melt-cell-pct";pctEl.textContent=(row.pct>0?"+":"")+row.pct+"%";
+        const priceEl=document.createElement("span");priceEl.className="melt-cell-price";priceEl.textContent=fmtUsd(row.price);
+        const deltaEl=document.createElement("span");deltaEl.className="melt-cell-delta";deltaEl.textContent=row.pct===0?"At melt":fmtSignedUsd(row.diff);
+        cell.appendChild(pctEl);cell.appendChild(priceEl);cell.appendChild(deltaEl);
+        grid.appendChild(cell);
+      }
+    }
     const askRaw=$("askPrice")?.value?.trim()||"",askNum=askRaw?Number(askRaw):NaN;
     const askEl=$("askPremium");
     if(!askRaw){
@@ -325,8 +342,17 @@ function startRingBench({edition,target,build}){
       }else{
         const oz=res.auFrac>0&&res.agFrac===0?res.agw:res.agFrac>0&&res.auFrac===0?res.asw:0;
         const perOz=oz>0?" · "+fmtUsd(askNum/oz)+"/oz":"";
-        put("askPremium",fmtPct(imp.pct)+" "+(imp.pct<0?"below melt":"premium")+" ("+fmtSignedUsd(imp.diff)+")"+perOz);
-        if(askEl)askEl.dataset.tone=imp.pct<=0?"good":imp.pct<=5?"normal":"high";
+        const roundedPct=Math.round(imp.pct*100)/100||0,roundedDiff=Math.round(imp.diff*100)/100||0;
+        if(roundedPct===0&&roundedDiff===0){
+          put("askPremium","0.00% at melt ($0.00)"+perOz);
+          if(askEl)askEl.dataset.tone="good";
+        }else if(roundedPct<0){
+          put("askPremium",fmtPct(imp.pct)+" below melt ("+fmtSignedUsd(imp.diff)+")"+perOz);
+          if(askEl)askEl.dataset.tone="good";
+        }else{
+          put("askPremium",fmtPct(imp.pct)+" premium ("+fmtSignedUsd(imp.diff)+")"+perOz);
+          if(askEl)askEl.dataset.tone=roundedPct<=5?"normal":"high";
+        }
       }
     }
   }
@@ -338,7 +364,7 @@ function startRingBench({edition,target,build}){
       if($("spotAu"))$("spotAu").value=live.au.toFixed(2);
       if($("spotAg"))$("spotAg").value=live.ag.toFixed(2);
       spotMeta={updatedAt:live.updatedAt,source:live.source,manual:false,loading:false,error:""};
-      saveCachedSpot(localStorage,live);
+      saveCachedSpot(safeStorage(),live);
       renderMelt(current());
       return true;
     }catch{
@@ -532,11 +558,11 @@ function startRingBench({edition,target,build}){
   });
   const onSpotEdit=()=>{
     spotMeta={updatedAt:new Date().toISOString(),source:"manual",manual:true,loading:false,error:""};
-    saveCachedSpot(localStorage,{au:finite("spotAu",0)||null,ag:finite("spotAg",0)||null,updatedAt:spotMeta.updatedAt,source:"manual",manual:true});
+    saveCachedSpot(safeStorage(),{au:finite("spotAu",0)||null,ag:finite("spotAg",0)||null,updatedAt:spotMeta.updatedAt,source:"manual",manual:true});
     renderMelt(current());
   };
   for(const id of ["spotAu","spotAg"])if($(id)){$(id).oninput=onSpotEdit;$(id).onchange=onSpotEdit;}
-  for(const id of ["premiumSlider","askPrice"])if($(id)){$(id).oninput=()=>renderMelt(current());$(id).onchange=()=>renderMelt(current());}
+  if($("askPrice")){$("askPrice").oninput=()=>renderMelt(current());$("askPrice").onchange=()=>renderMelt(current());}
   if($("refreshSpot"))$("refreshSpot").onclick=()=>refreshLiveSpot();
   if(pro){
     options($("alloy"),Object.entries(ALLOYS).map(([k,a])=>[k,a.n]));options($("cmpAlloy"),Object.entries(ALLOYS).map(([k,a])=>[k,a.n]));
@@ -554,7 +580,7 @@ function startRingBench({edition,target,build}){
     $("deleteSession").onclick=async()=>{const saved=captures[+$("savedRecording").value];if(!saved||!window.confirm("Delete this saved recording from this device?"))return;try{await dbRequest("readwrite",s=>s.delete(saved.id));await listCaptures();notify("Saved test deleted. Exported copies are unaffected.");}catch(e){notify(e.message);}};
   }
   options($("region"),[...new Set(COINS.map(g=>g.region))].map(r=>[r,r]));loadRefs();
-  const cachedSpot=loadCachedSpot(localStorage);
+  const cachedSpot=loadCachedSpot(safeStorage());
   if(cachedSpot){
     if($("spotAu")&&cachedSpot.au)$("spotAu").value=cachedSpot.au.toFixed(2);
     if($("spotAg")&&cachedSpot.ag)$("spotAg").value=cachedSpot.ag.toFixed(2);
@@ -566,11 +592,21 @@ function startRingBench({edition,target,build}){
   window.addEventListener("resize",drawSpectrum);document.addEventListener("visibilitychange",()=>{if(document.hidden&&(armed||requesting)){finish();put("status","Listening paused while the app was in the background.");}});
   window.addEventListener("pagehide",()=>{generation++;stopMic();stopPlayback();});
   if("serviceWorker" in navigator)window.addEventListener("load",()=>{
-    const editionScope=new URL("./",location.href).href;
-    navigator.serviceWorker.register("../sw.js",{scope:"../"}).then(async()=>{
-      for(const reg of await navigator.serviceWorker.getRegistrations())if(reg.scope===editionScope)await reg.unregister();
-    }).catch(()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
-    navigator.serviceWorker.addEventListener("message",e=>{const v=e.data?.versions?.[edition]??e.data?.version;if(e.data?.type==="update"||e.data?.type==="ready"&&v!==build){$("update").hidden=false;}});
+    const rootScope=new URL("../",location.href).href,editionScope=new URL("./",location.href).href;
+    navigator.serviceWorker.register("../sw.js",{scope:"../",updateViaCache:"none"}).then(async()=>{
+      for(const reg of await navigator.serviceWorker.getRegistrations())if(reg.scope===editionScope&&reg.scope!==rootScope)await reg.unregister();
+    }).catch(()=>navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{}));
+    navigator.serviceWorker.addEventListener("message",e=>{
+      const v=e.data?.versions?.[edition]??e.data?.version;
+      if(e.data?.type==="update"||e.data?.type==="ready"&&v&&v!==build){
+        if(!armed&&!requesting&&!busy&&!reading){
+          const reloadKey="ringbench.swReload."+edition;
+          let seen=null;try{seen=sessionStorage.getItem(reloadKey);}catch{}
+          if(v&&seen!==v){try{sessionStorage.setItem(reloadKey,v);}catch{}location.reload();return;}
+        }
+        $("update").hidden=false;
+      }
+    });
   });
   $("update").onclick=()=>{if((armed||requesting||busy)&&!window.confirm("Reload and stop this check?"))return;location.reload();};
   // Expose a small read-only diagnostic snapshot for regression tests and support.

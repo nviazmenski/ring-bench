@@ -29,6 +29,6 @@ if(!(window.isSecureContext&&navigator.mediaDevices&&navigator.mediaDevices.getU
   document.getElementById("serve").textContent='node "'+folder+'/scripts/serve.mjs"';
   document.getElementById("help").hidden=false;
 }
-if("serviceWorker" in navigator)window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(()=>{});});
+if("serviceWorker" in navigator)window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js",{scope:"./",updateViaCache:"none"}).catch(()=>{});});
 </script>
 </body></html>

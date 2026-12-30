@@ -7,6 +7,7 @@ class Element{
   get options(){return this.children.flatMap(x=>x.tagName==='OPTGROUP'?x.children:[x]);}
   appendChild(e){e.parentNode=this;this.children.push(e);return e;}
   append(e){return this.appendChild(e);} replaceChildren(...children){this.children=children;}
+  setAttribute(k,v){this[k]=v;}
   addEventListener(name,fn){(this.events[name]??=[]).push(fn);}
   dispatch(name){for(const f of this.events[name]||[])f({target:this});}
   click(){return this.onclick?.({target:this});}
@@ -350,4 +351,28 @@ test("the analysis floor never hides a modelled lowest mode, and a quiet capture
   assert.ok(Math.abs(s.peaks[0].f/(low*1.03)-1)<.002);assert.deepEqual(Array.from(s.belowFloor),[]);
   const rows=Object.fromEntries(a.e.evidenceRows.children.map(tr=>[tr.children[0].textContent,tr.children[1].textContent]));
   assert.match(rows["Below analysis floor"],/^No strike-related tone below 347 Hz$/);
+});
+test("snapshot preserves grip and support, melt grid renders -5%..+5%, near-zero ask reads at melt, and invalid mass clears melt",()=>{
+  const a=app("pro");
+  const snap=a.run("ringBench.snapshot()");
+  assert.equal(snap.grip,"tongs-rubber");
+  assert.equal(snap.support,"centre");
+  a.e.spotAu.value="3581";a.e.spotAg.value="40";
+  a.run("ringBench.render()");
+  assert.equal(a.e.premiumGrid.children.length,11);
+  assert.equal(a.e.premiumGrid.children[0].children[0].textContent,"-5%");
+  assert.equal(a.e.premiumGrid.children[5].children[0].textContent,"0%");
+  assert.equal(a.e.premiumGrid.children[5].dataset.zero,"true");
+  assert.equal(a.e.premiumGrid.children[5].children[2].textContent,"At melt");
+  assert.equal(a.e.premiumGrid.children[10].children[0].textContent,"+5%");
+  const melt=a.run("coinMelt(ringBench.current().mass, ALLOYS[ringBench.current().key], {au:3581,ag:40}).melt");
+  a.e.askPrice.value=String(melt-0.001);
+  a.run("ringBench.render()");
+  assert.match(a.e.askPremium.textContent,/^0\.00% at melt \(\$0\.00\)/);
+  assert.equal(a.e.askPremium.dataset.tone,"good");
+  a.e.mass.value="";
+  a.run("ringBench.render()");
+  assert.equal(a.e.meltValue.textContent,"Enter a valid coin mass to calculate melt value.");
+  assert.equal(a.e.premiumGrid.children.length,0);
+  assert.equal(a.e.meltControls.hidden,true);
 });

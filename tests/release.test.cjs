@@ -27,11 +27,40 @@ test('root service worker precaches both editions together and matches both buil
   assert.equal(rootSw.match(/PRO_VERSION="([^"]+)"/)?.[1],proBuild);
   const files=vm.runInNewContext(rootSw.match(/const FILES=(\[[\s\S]*?\]);/m)[1]);
   for(const f of files)assert.ok(fs.existsSync(path.join(__dirname,'..',f)),f+' is in root sw.js but missing');
+  const rootHtml=read('index.html');
+  assert.ok(!rootHtml.includes('chatgpt.site'),'root index.html must not link to old chatgpt.site');
   for(const edition of ['lite','pro']){
     assert.ok(files.includes(edition+'/index.html'),'root sw.js missing '+edition+'/index.html');
     const html=read(edition+'/index.html');
     assert.ok(!html.includes('chatgpt.site'),edition+' must not link to old chatgpt.site');
     const other=edition==='lite'?'pro':'lite';
     assert.ok(html.includes('../'+other+'/index.html'),edition+' missing direct switch to '+other);
+    const footer=html.match(/<footer>[\s\S]*?<\/footer>/)?.[0]||'';
+    assert.ok(footer.includes('href="../'+other+'/index.html"'),edition+' footer must link to ../'+other+'/index.html');
   }
+});
+test('root service worker redirects /lite and /pro without trailing slash to preserve relative links',async()=>{
+  const listeners={};
+  function MockResponse(body,init){this.body=body;this.status=init?.status||200;}
+  MockResponse.redirect=(url,status)=>({type:'redirect',url,status});
+  const ctx=vm.createContext({
+    URL,
+    Response:MockResponse,
+    fetch:async()=>({status:200}),
+    caches:{open:async()=>({match:async()=>null}),keys:async()=>[]},
+    self:{
+      registration:{scope:'https://nviazmenski.github.io/ring-bench/'},
+      addEventListener:(type,fn)=>{listeners[type]=fn;}
+    }
+  });
+  vm.runInContext(read('sw.js'),ctx);
+  for(const edition of ['lite','pro']){
+    let response=null;
+    listeners.fetch({request:{method:'GET',url:'https://nviazmenski.github.io/ring-bench/'+edition+'?x=1#y'},respondWith:r=>{response=r;}});
+    assert.deepEqual(response,{type:'redirect',url:'https://nviazmenski.github.io/ring-bench/'+edition+'/?x=1#y',status:301});
+  }
+  let slashResponse=null;
+  listeners.fetch({request:{method:'GET',url:'https://nviazmenski.github.io/ring-bench/lite/'},respondWith:r=>{slashResponse=r;}});
+  assert.ok(slashResponse&&typeof slashResponse.then==='function','trailing-slash /lite/ should be handled by cache lookup, not redirected');
+  assert.equal((await slashResponse).status,200);
 });

@@ -58,12 +58,37 @@ test("fetchLiveSpot parses gold-api.com payloads and rejects bad responses",asyn
   await assert.rejects(()=>vm.runInContext("fetchLiveSpot(badFetch)",ctx),/HTTP 503/);
 });
 
-test("both Lite and Pro include Melt & premium UI wired to live spot, slider, and ask price",()=>{
+test("premiumGrid spans -5%..+5% in 1% steps with exact 0% midpoint",()=>{
+  const ctx=loadMelt();
+  const rows=vm.runInContext("premiumGrid(433.126)",ctx);
+  assert.equal(rows.length,11);
+  assert.deepEqual(Array.from(rows,r=>r.pct),[-5,-4,-3,-2,-1,0,1,2,3,4,5]);
+  assert.equal(rows[5].pct,0);
+  assert.equal(rows[5].price,433.126);
+  assert.equal(rows[5].diff,0);
+  assert.ok(Math.abs(rows[0].price-433.126*0.95)<1e-6);
+  assert.ok(Math.abs(rows[10].price-433.126*1.05)<1e-6);
+  assert.deepEqual(Array.from(vm.runInContext("premiumGrid(0)",ctx)),[]);
+  assert.deepEqual(Array.from(vm.runInContext("premiumGrid(-10)",ctx)),[]);
+  assert.deepEqual(Array.from(vm.runInContext("premiumGrid(NaN)",ctx)),[]);
+});
+
+test("fmtPct normalizes near-zero negative values without -0.00%",()=>{
+  const ctx=loadMelt();
+  assert.equal(vm.runInContext("fmtPct(-0.001)",ctx),"0.00%");
+  assert.equal(vm.runInContext("fmtPct(-0.004)",ctx),"0.00%");
+  assert.equal(vm.runInContext("fmtPct(0)",ctx),"0.00%");
+  assert.equal(vm.runInContext("fmtPct(0.01)",ctx),"+0.01%");
+  assert.equal(vm.runInContext("fmtPct(-0.01)",ctx),"-0.01%");
+});
+
+test("both Lite and Pro include Melt & premium UI wired to live spot, price grid, and ask price",()=>{
   for(const edition of ["lite","pro"]){
     const html=fs.readFileSync(path.join(__dirname,"../"+edition+"/index.html"),"utf8");
-    for(const id of ["meltCard","spotStatus","refreshSpot","spotAu","spotAg","meltValue","meltFine","meltControls","premiumSlider","premiumPctLabel","premiumPrice","premiumDelta","askPrice","askPremium"]){
+    for(const id of ["meltCard","spotStatus","refreshSpot","spotAu","spotAg","meltValue","meltFine","meltControls","premiumGrid","askPrice","askPremium"]){
       assert.ok(html.includes('id="'+id+'"'),edition+" missing #"+id);
     }
-    assert.ok(html.includes('min="-3" max="5"'),edition+" slider range -3..5");
+    assert.ok(!html.includes('id="premiumSlider"'),edition+" must not retain #premiumSlider");
+    assert.ok(html.includes("−5% to +5%"),edition+" should label -5% to +5% price grid");
   }
 });
